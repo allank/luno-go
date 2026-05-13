@@ -87,22 +87,22 @@ type ConvertRequest struct {
 
 // ConvertResponse is the response struct for Convert.
 type ConvertResponse struct {
-	// Amount received in the target account.
+	// Converted amount in target currency.
 	ConvertedAmount decimal.Decimal `json:"converted_amount"`
 
 	// Unique conversion identifier.
 	Id string `json:"id"`
 
-	// Remaining balance in the source account after conversion.
+	// Remaining source account balance.
 	SourceAccountBalance decimal.Decimal `json:"source_account_balance"`
 
-	// Currency of the source account (e.g. ZARU).
+	// Source account currency.
 	SourceCurrency string `json:"source_currency"`
 
-	// New balance in the target account after conversion.
+	// New target account balance.
 	TargetAccountBalance decimal.Decimal `json:"target_account_balance"`
 
-	// Currency of the target account (e.g. ZAR).
+	// Target account currency.
 	TargetCurrency string `json:"target_currency"`
 }
 
