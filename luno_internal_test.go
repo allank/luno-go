@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/luno/luno-go/decimal"
 	"github.com/stretchr/testify/require"
 )
 
@@ -224,4 +225,46 @@ func TestDoJSONError(t *testing.T) {
 		t.Errorf("Expected error string to contain %q, got %q",
 			str400, err.Error())
 	}
+}
+
+func TestConvert(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, http.MethodPost, r.Method)
+		require.Equal(t, "/api/exchange/1/convert", r.URL.Path)
+		require.NoError(t, r.ParseForm())
+		require.Equal(t, "100.50", r.FormValue("amount"))
+		require.Equal(t, "12345", r.FormValue("source_account_id"))
+		require.Equal(t, "12346", r.FormValue("target_account_id"))
+		require.Equal(t, "convert-abc123", r.FormValue("idempotency_key"))
+		json.NewEncoder(w).Encode(map[string]string{
+			"converted_amount":       "99.50",
+			"id":                     "conv-xyz",
+			"source_account_balance": "0.50",
+			"source_currency":        "ZARU",
+			"target_account_balance": "99.50",
+			"target_currency":        "ZAR",
+		})
+	}))
+	defer srv.Close()
+
+	cl := NewClient()
+	cl.SetBaseURL(srv.URL)
+
+	amount, err := decimal.NewFromString("100.50")
+	require.NoError(t, err)
+
+	req := &ConvertRequest{
+		Amount:          amount,
+		IdempotencyKey:  "convert-abc123",
+		SourceAccountId: 12345,
+		TargetAccountId: 12346,
+	}
+	res, err := cl.Convert(context.Background(), req)
+	require.NoError(t, err)
+	require.Equal(t, "conv-xyz", res.Id)
+	require.Equal(t, "ZARU", res.SourceCurrency)
+	require.Equal(t, "ZAR", res.TargetCurrency)
+	require.Equal(t, "99.50", res.ConvertedAmount.String())
+	require.Equal(t, "0.50", res.SourceAccountBalance.String())
+	require.Equal(t, "99.50", res.TargetAccountBalance.String())
 }

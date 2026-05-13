@@ -60,6 +60,69 @@ func (cl *Client) CancelWithdrawal(ctx context.Context, req *CancelWithdrawalReq
 	return &res, nil
 }
 
+// ConvertRequest is the request struct for Convert.
+type ConvertRequest struct {
+	// Amount to convert from the source account. Must be positive.
+	//
+	// required: true
+	Amount decimal.Decimal `json:"amount" url:"amount"`
+
+	// A unique key to prevent duplicate conversions. If a conversion with the
+	// same key already exists and completed successfully, the original result
+	// is returned. Use a new key to retry a failed conversion.
+	//
+	// required: true
+	IdempotencyKey string `json:"idempotency_key" url:"idempotency_key"`
+
+	// The account to convert funds from.
+	//
+	// required: true
+	SourceAccountId int64 `json:"source_account_id" url:"source_account_id"`
+
+	// The account to receive the converted funds.
+	//
+	// required: true
+	TargetAccountId int64 `json:"target_account_id" url:"target_account_id"`
+}
+
+// ConvertResponse is the response struct for Convert.
+type ConvertResponse struct {
+	// Amount received in the target account.
+	ConvertedAmount decimal.Decimal `json:"converted_amount"`
+
+	// Unique conversion identifier.
+	Id string `json:"id"`
+
+	// Remaining balance in the source account after conversion.
+	SourceAccountBalance decimal.Decimal `json:"source_account_balance"`
+
+	// Currency of the source account (e.g. ZARU).
+	SourceCurrency string `json:"source_currency"`
+
+	// New balance in the target account after conversion.
+	TargetAccountBalance decimal.Decimal `json:"target_account_balance"`
+
+	// Currency of the target account (e.g. ZAR).
+	TargetCurrency string `json:"target_currency"`
+}
+
+// Convert makes a call to POST /api/exchange/1/convert.
+//
+// Instantly convert between two currencies using broker.
+// Submitting this request is your acceptance of the conversion at the current rate.
+//
+// Only conversions between ZAR and ZARU are supported.
+//
+// Permissions required: <code>MP_Transfers</code>
+func (cl *Client) Convert(ctx context.Context, req *ConvertRequest) (*ConvertResponse, error) {
+	var res ConvertResponse
+	err := cl.do(ctx, "POST", "/api/exchange/1/convert", req, &res, true)
+	if err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
 // CreateAccountRequest is the request struct for CreateAccount.
 type CreateAccountRequest struct {
 	// The currency code for the Account you want to create.  Please see the Currency section for a detailed list of currencies supported by the Luno platform.
